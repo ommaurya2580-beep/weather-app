@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Weather App (client HTTPS)</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;background:linear-gradient(135deg,#6dd5fa,#2980b9);color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
+    .card{background:rgba(255,255,255,0.08);padding:28px;border-radius:12px;text-align:center;box-shadow:0 8px 16px rgba(0,0,0,.25)}
+    input{padding:10px;border-radius:8px;border:none;width:220px}
+    button{padding:10px 14px;border-radius:8px;border:none;margin-left:8px;cursor:pointer}
+    .hidden{display:none}
+    .error{color:#ffd2d2;margin-top:10px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Weather App</h2>
+    <form id="form">
+      <input id="q" placeholder="Enter city (e.g. London)" required />
+      <button type="submit">Get Weather</button>
+    </form>
+
+    <div id="result" class="hidden">
+      <h3 id="place"></h3>
+      <p id="temp"></p>
+      <p id="cond"></p>
+      <img id="icon" alt="">
+    </div>
+    <div id="err" class="error"></div>
+  </div>
+
+  <script>
+    const API_KEY = "6913dc187e254c39a8265220251309"; // move to server later
+    const form = document.getElementById('form');
+    const qIn = document.getElementById('q');
+    const result = document.getElementById('result');
+    const place = document.getElementById('place');
+    const temp = document.getElementById('temp');
+    const cond = document.getElementById('cond');
+    const icon = document.getElementById('icon');
+    const err = document.getElementById('err');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      err.textContent = '';
+      result.classList.add('hidden');
+
+      const q = qIn.value.trim();
+      if (!q) return;
+
+      try {
+        // IMPORTANT: use https
+        const url = `https://api.weatherapi.com/v1/current.json?key=${API_KEY}&q=${encodeURIComponent(q)}&aqi=yes`;
+        const res = await fetch(url, { mode: 'cors' });
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`API error ${res.status}: ${text}`);
+        }
+        const data = await res.json();
+
+        place.textContent = `${data.location.name}, ${data.location.country}`;
+        temp.textContent = `Temperature: ${data.current.temp_c} °C`;
+        cond.textContent = `${data.current.condition.text}`;
+        icon.src = `https:${data.current.condition.icon}`;
+        icon.alt = data.current.condition.text;
+        result.classList.remove('hidden');
+
+      } catch (e) {
+        console.error('Fetch error:', e);
+        // If you see CORS in devtools console, server-side proxy is required (Option B)
+        err.textContent = 'Failed to fetch weather. Open DevTools Console to see details.';
+      }
+    });
+  </script>
+</body>
+</html>
